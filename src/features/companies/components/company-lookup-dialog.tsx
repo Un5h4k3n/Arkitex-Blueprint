@@ -73,10 +73,6 @@ export function CompanyLookupDialog({ open, onOpenChange, onCompanySelected }: C
       setSubmitting(true);
       try {
         await onCompanySelected(selectedCompany);
-        // Only reset if successful? Or let parent close it?
-        // If parent closes via open={false}, this might unmount.
-        // But if we want to reset for next time:
-        resetState();
       } catch (error) {
         console.error('Failed to select company', error);
       } finally {
@@ -137,7 +133,10 @@ export function CompanyLookupDialog({ open, onOpenChange, onCompanySelected }: C
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(isOpen) => {
+        if (!isOpen) resetState();
+        onOpenChange(isOpen);
+      }}>
       <DialogContent className="sm:max-w-[550px]">
         <DialogHeader>
           <DialogTitle>

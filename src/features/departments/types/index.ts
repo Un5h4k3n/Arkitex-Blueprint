@@ -21,6 +21,15 @@ export interface Department {
   description?: string | null;
   createdAt: Date;
   updatedAt: Date;
+  setup_completed?: boolean;
+  setup_progress?: {
+    form1: boolean;
+    form2: boolean;
+    form3: boolean;
+  };
+  metadata?: Record<string, any>;
+  capabilities?: any[];
+  pain_points?: any[];
 }
 
 export interface DepartmentInsert {

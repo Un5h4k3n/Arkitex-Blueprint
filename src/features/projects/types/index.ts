@@ -7,6 +7,9 @@ export interface Project {
   status: 'draft' | 'active' | 'completed' | 'on_hold';
   formId?: string; // Link to the dynamic form schema used
   formData?: Record<string, any>; // The structured data from the form
+  intendedSystems?: any[]; // The system JSON selected
+  synthesisStatus?: 'pending' | 'processing' | 'completed' | 'failed';
+  synthesisData?: any;
   createdAt: string;
   updatedAt: string;
 }

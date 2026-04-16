@@ -1,6 +1,7 @@
 'use server';
 
-import { createClient } from '@/lib/supabase/server';
+import { auth } from '@clerk/nextjs/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { CompanyLookupResult } from '@/features/companies/types';
 
 export interface CompanyActionResult<T = CompanyLookupResult> {
@@ -12,23 +13,30 @@ export interface CompanyActionResult<T = CompanyLookupResult> {
 // Get a single company by ID
 export async function getCompanyAction(companyId: string): Promise<CompanyActionResult> {
   try {
-    const supabase = await createClient();
+    const { orgId } = await auth();
+    const supabase = createAdminClient();
     
-    const { data, error } = await supabase
-      .from('companies')
-      .select('*')
-      .eq('id', companyId)
-      .single();
+    let query = supabase.from('companies').select('*').eq('id', companyId);
+    
+    if (orgId) {
+      query = query.or(`organization_id.eq.${orgId},organization_id.is.null`);
+    } else {
+      query = query.is('organization_id', null);
+    }
+
+    const { data, error } = await query.single();
 
     if (error) throw error;
 
+    const row = data as any;
     const company: CompanyLookupResult = {
-      name: data.name,
-      domain: data.domain || '',
-      industry: data.industry,
-      size: data.size,
-      location: data.location,
-      description: data.description || '',
+      id: row.id,
+      name: row.name,
+      domain: row.domain || '',
+      industry: row.industry,
+      size: row.size,
+      location: row.location,
+      description: '',
       confidence: 1,
     };
 
@@ -42,22 +50,29 @@ export async function getCompanyAction(companyId: string): Promise<CompanyAction
 // Get all companies for the current organization
 export async function getCompaniesAction(): Promise<CompanyActionResult<CompanyLookupResult[]>> {
   try {
-    const supabase = await createClient();
+    const { orgId } = await auth();
+    const supabase = createAdminClient();
     
-    const { data, error } = await supabase
-      .from('companies')
-      .select('*')
-      .order('name');
+    let query = supabase.from('companies').select('*');
+    
+    if (orgId) {
+      query = query.or(`organization_id.eq.${orgId},organization_id.is.null`);
+    } else {
+      query = query.is('organization_id', null);
+    }
+
+    const { data, error } = await query.order('name');
 
     if (error) throw error;
 
-    const companies: CompanyLookupResult[] = (data || []).map(row => ({
+    const companies: CompanyLookupResult[] = (data as any[] || []).map(row => ({
+      id: row.id,
       name: row.name,
       domain: row.domain || '',
       industry: row.industry,
       size: row.size,
       location: row.location,
-      description: row.description || '',
+      description: '',
       confidence: 1,
     }));
 
@@ -74,7 +89,8 @@ export async function updateCompanyAction(
   updates: Partial<CompanyLookupResult>
 ): Promise<CompanyActionResult> {
   try {
-    const supabase = await createClient();
+    const { orgId } = await auth();
+    const supabase = createAdminClient();
 
     const updatePayload: Record<string, unknown> = {};
     if (updates.name !== undefined) updatePayload.name = updates.name;
@@ -82,24 +98,31 @@ export async function updateCompanyAction(
     if (updates.industry !== undefined) updatePayload.industry = updates.industry;
     if (updates.size !== undefined) updatePayload.size = updates.size;
     if (updates.location !== undefined) updatePayload.location = updates.location;
-    if (updates.description !== undefined) updatePayload.description = updates.description;
 
-    const { data, error } = await supabase
+    let query = supabase
       .from('companies')
-      .update(updatePayload)
-      .eq('id', companyId)
-      .select()
-      .single();
+      .update(updatePayload as any)
+      .eq('id', companyId);
+    
+    if (orgId) {
+      query = query.or(`organization_id.eq.${orgId},organization_id.is.null`);
+    } else {
+      query = query.is('organization_id', null);
+    }
+
+    const { data, error } = await query.select().single();
 
     if (error) throw error;
 
+    const row = data as any;
     const company: CompanyLookupResult = {
-      name: data.name,
-      domain: data.domain || '',
-      industry: data.industry,
-      size: data.size,
-      location: data.location,
-      description: data.description || '',
+      id: row.id,
+      name: row.name,
+      domain: row.domain || '',
+      industry: row.industry,
+      size: row.size,
+      location: row.location,
+      description: '',
       confidence: 1,
     };
 
@@ -113,12 +136,21 @@ export async function updateCompanyAction(
 // Delete a company
 export async function deleteCompanyAction(companyId: string): Promise<CompanyActionResult<null>> {
   try {
-    const supabase = await createClient();
+    const { orgId } = await auth();
+    const supabase = createAdminClient();
 
-    const { error } = await supabase
+    let query = supabase
       .from('companies')
       .delete()
       .eq('id', companyId);
+      
+    if (orgId) {
+      query = query.or(`organization_id.eq.${orgId},organization_id.is.null`);
+    } else {
+      query = query.is('organization_id', null);
+    }
+
+    const { error } = await query;
 
     if (error) throw error;
 

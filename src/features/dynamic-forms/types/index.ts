@@ -1,4 +1,12 @@
-export type DynamicFieldType = 'text' | 'textarea' | 'select' | 'multiselect' | 'scale' | 'date' | 'boolean';
+export type DynamicFieldType =
+  | 'text'
+  | 'textarea'
+  | 'select'
+  | 'multiselect'
+  | 'scale'
+  | 'date'
+  | 'boolean'
+  | 'range';   // Dropdown with pre-defined ranges (e.g. budget, headcount)
 
 export interface DynamicField {
   id: string;
@@ -6,10 +14,12 @@ export interface DynamicField {
   label: string;
   placeholder?: string;
   description?: string;
-  options?: string[]; // For select/multiselect
+  options?: string[]; // For select/multiselect/range
   required: boolean;
   min?: number; // For scale/number
   max?: number; // For scale/number
+  allowCustom?: boolean; // For select: allows "Other" option with text input
+  allowMultiple?: boolean; // Allows "Add more" of this field (multi-instance)
   aiHint?: string; // Guidance for AI when processing responses
   defaultValue?: any;
 }

@@ -16,3 +16,10 @@ export {
   updateDepartmentAction,
   deleteDepartmentAction,
 } from './actions/department-actions';
+export {
+  generateDepartmentForm1Action,
+  saveDepartmentForm1Action,
+  saveDepartmentForm2Action,
+  saveDepartmentForm3Action,
+  getDepartmentSetupStatusAction,
+} from './actions/generate-department-forms';

@@ -32,7 +32,11 @@ import {
   Moon,
   Sun,
   ChevronUp,
+  PanelLeftClose,
+  PanelLeftOpen,
+  FileSpreadsheet,
 } from 'lucide-react';
+import { useState, useEffect } from 'react';
 
 interface NavItem {
   label: string;
@@ -45,6 +49,7 @@ const navItems: NavItem[] = [
   { label: 'Companies', href: '/dashboard/companies', icon: <Building2 className="w-5 h-5" /> },
   { label: 'Projects', href: '/dashboard/projects', icon: <FolderKanban className="w-5 h-5" /> },
   { label: 'Team', href: '/dashboard/team', icon: <Users className="w-5 h-5" /> },
+  { label: 'SOW Templates', href: '/dashboard/settings/sow-template', icon: <FileSpreadsheet className="w-5 h-5" /> },
 ];
 
 // Hardcoded admin email
@@ -55,7 +60,12 @@ export function NavSidebar() {
   const { isExpanded, toggle } = useSidebarStore();
   const { user } = useUser();
   const { signOut } = useClerk();
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, resolvedTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Check if user is admin - hardcode james@arkitex.ai as admin
   const userEmail = user?.primaryEmailAddress?.emailAddress?.toLowerCase();
@@ -67,7 +77,8 @@ export function NavSidebar() {
     ? `${user.firstName[0]}${user.lastName[0]}` 
     : user?.emailAddresses?.[0]?.emailAddress?.[0]?.toUpperCase() || '?';
 
-  const isDark = theme === 'dark';
+  // Use resolvedTheme for accurate theme detection (accounts for system)
+  const isDark = resolvedTheme === 'dark';
 
   const renderNavItem = (item: NavItem) => {
     const isActive = pathname === item.href;
@@ -109,16 +120,39 @@ export function NavSidebar() {
           isExpanded ? 'w-60' : 'w-16'
         )}
       >
-        {/* Logo */}
+        {/* Logo & Toggle Header */}
         <div className={cn(
-          'flex items-center h-16 px-4 border-b border-border shrink-0',
-          !isExpanded && 'justify-center px-2'
+          'flex items-center h-16 px-4 border-b border-border shrink-0 gap-2 relative',
+          !isExpanded && 'justify-center px-0'
         )}>
-          {isExpanded ? (
-            <BrandLogo variant="full" width={120} />
-          ) : (
-            <BrandLogo variant="icon" width={28} height={28} />
-          )}
+          <div className={cn(
+            "flex items-center overflow-hidden",
+            isExpanded ? "flex-1" : "justify-center"
+          )}>
+            {isExpanded ? (
+              <BrandLogo variant="full" width={120} />
+            ) : (
+              <div className="flex items-center justify-center w-full">
+                <BrandLogo variant="icon" width={28} height={28} />
+              </div>
+            )}
+          </div>
+          
+          <Button
+            variant="ghost" 
+            size="icon"
+            onClick={toggle}
+            className={cn(
+              "h-8 w-8 text-muted-foreground hover:text-foreground transition-all",
+              !isExpanded && "absolute -right-3 top-1/2 -translate-y-1/2 bg-background border rounded-full shadow-sm z-50 h-6 w-6"
+            )}
+          >
+            {isExpanded ? (
+              <PanelLeftClose className="h-4 w-4" />
+            ) : (
+              <PanelLeftOpen className="h-3 w-3" />
+            )}
+          </Button>
         </div>
 
         {/* Main Navigation */}
@@ -129,7 +163,7 @@ export function NavSidebar() {
         </ScrollArea>
 
         {/* Bottom Section - User Menu */}
-        <div className="mt-auto border-t border-border p-2 space-y-2">
+        <div className="mt-auto border-t border-border p-2">
           {/* User Menu Dropdown */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -182,19 +216,21 @@ export function NavSidebar() {
               </DropdownMenuItem>
 
               {/* Theme Toggle */}
-              <DropdownMenuItem onClick={() => setTheme(isDark ? 'light' : 'dark')}>
-                {isDark ? (
-                  <>
-                    <Sun className="mr-2 h-4 w-4" />
-                    Switch to Light Mode
-                  </>
-                ) : (
-                  <>
-                    <Moon className="mr-2 h-4 w-4" />
-                    Switch to Dark Mode
-                  </>
-                )}
-              </DropdownMenuItem>
+              {mounted && (
+                <DropdownMenuItem onClick={() => setTheme(isDark ? 'light' : 'dark')}>
+                  {isDark ? (
+                    <>
+                      <Sun className="mr-2 h-4 w-4" />
+                      Switch to Light Mode
+                    </>
+                  ) : (
+                    <>
+                      <Moon className="mr-2 h-4 w-4" />
+                      Switch to Dark Mode
+                    </>
+                  )}
+                </DropdownMenuItem>
+              )}
 
               {/* Admin Settings - Conditional */}
               {isAdmin && (
@@ -218,30 +254,8 @@ export function NavSidebar() {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-
-          {/* Collapse Toggle */}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={toggle}
-            className={cn(
-              'w-full justify-center py-2.5',
-              isExpanded && 'justify-start px-3'
-            )}
-          >
-            {isExpanded ? (
-              <>
-                <ChevronLeft className="w-5 h-5" />
-                <span className="ml-3">Collapse</span>
-              </>
-            ) : (
-              <ChevronRight className="w-5 h-5" />
-            )}
-          </Button>
         </div>
       </aside>
     </TooltipProvider>
   );
 }
-
-

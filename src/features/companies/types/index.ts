@@ -12,4 +12,13 @@ export interface CompanyLookupResult {
   location: string | null;
   description?: string;
   confidence: number;
+  id?: string;
+  setup_completed?: boolean;
+  setup_progress?: {
+    form1: boolean;
+    form2: boolean;
+    form3: boolean;
+  };
+  metadata?: Record<string, any>;
+  compliance_standards?: any[];
 }

@@ -13,8 +13,10 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  eslint: {
-    dirs: ['src'],
+  experimental: {
+    serverActions: {
+      bodySizeLimit: '10mb',
+    },
   },
 };
 

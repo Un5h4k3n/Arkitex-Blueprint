@@ -11,16 +11,19 @@ import { Separator } from '@/components/ui/separator';
 import { Loader2, ArrowRight, ArrowLeft, Wand2, Building2 } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { createProjectAction } from '@/features/projects/actions/create-project';
+import { 
+  saveProjectStep1Action, 
+  saveProjectStep2Action, 
+  saveProjectStep3Action 
+} from '@/features/projects/actions/project-discovery-actions';
 import { getCompaniesAction } from '@/features/companies';
 import { getDepartmentsAction } from '@/features/departments/actions/department-actions';
 import { generateProjectFormAction } from '@/features/dynamic-forms/actions/generate-form';
-import { saveDynamicFormAction } from '@/features/dynamic-forms/actions/save-form';
 
 import { CompanyLookupResult } from '@/features/companies/types';
 import { DepartmentNode } from '@/features/departments/types';
 import { DynamicFormSchema } from '@/features/dynamic-forms/types';
-import { DynamicForm } from '@/features/dynamic-forms/components/dynamic-form';
+import { FormSequenceWizard } from '@/features/dynamic-forms/components/form-sequence-wizard';
 
 interface CompanyOption extends CompanyLookupResult {
   id: string;
@@ -28,28 +31,38 @@ interface CompanyOption extends CompanyLookupResult {
 
 export default function NewProjectWizard() {
   const router = useRouter();
-  const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [loading, setLoading] = useState(false);
+  const [step, setStep] = useState<1 | 2 | 3>(1); // Step 1: Context, Step 2: Generation, Step 3: Discovery Wizard
+  const [discoveryStep, setDiscoveryStep] = useState(1); // 1, 2, or 3
+  const [loading, setLoading] = useState<{
+      form1?: boolean;
+      form2?: boolean;
+      form3?: boolean;
+      general?: boolean;
+  }>({ form1: false });
 
   // Context Data
   const [companies, setCompanies] = useState<CompanyOption[]>([]);
   const [departments, setDepartments] = useState<DepartmentNode[]>([]);
+  const [projectId, setProjectId] = useState<string | null>(null);
   
   // Form State
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>('');
   const [selectedDepartmentId, setSelectedDepartmentId] = useState<string>('');
   const [projectName, setProjectName] = useState('');
-  const [projectDescription, setProjectDescription] = useState(''); // Simplified: not sending to AI yet, maybe should?
+  const [projectDescription, setProjectDescription] = useState('');
 
-  // Generated Schema
-  const [schema, setSchema] = useState<DynamicFormSchema | null>(null);
+  // Generated Schemas
+  const [forms, setForms] = useState<{
+    form1?: DynamicFormSchema;
+    form2?: DynamicFormSchema;
+    form3?: DynamicFormSchema;
+  }>({});
 
   // Load Companies on Mount
   useEffect(() => {
     async function loadCompanies() {
       const result = await getCompaniesAction();
       if (result.success && result.data) {
-        // Cast result.data to CompanyOption[] because we know it's compatible
         setCompanies(result.data as unknown as CompanyOption[]);
       }
     }
@@ -65,26 +78,28 @@ export default function NewProjectWizard() {
     async function loadDepartments() {
       const result = await getDepartmentsAction(selectedCompanyId);
       if (result.success && result.data) {
-        setDepartments(result.data);
+        const nodes: DepartmentNode[] = result.data.map(dept => ({
+          ...dept,
+          children: [],
+          level: 0,
+        }));
+        setDepartments(nodes);
       }
     }
     loadDepartments();
   }, [selectedCompanyId]);
 
-  const handleGenerateForm = async () => {
+  const handleInitialGenerate = async () => {
     if (!selectedCompanyId || !projectName) {
       toast.error('Please fill in required fields');
       return;
     }
 
-    setLoading(true);
-    setStep(2); // Show Loading Screen
+    setLoading({ form1: true });
+    setStep(2); // Show Initial Generation Loading Screen
 
     try {
       const company = companies.find(c => c.id === selectedCompanyId);
-      // Flatten department tree to find selected department if needed, or simple lookup if flat
-      // getDepartmentsAction returns hierarchical nodes. We might need a utility to find the node.
-      // For now, let's assume flat search or just pass name if found.
       const findDept = (nodes: DepartmentNode[], id: string): DepartmentNode | null => {
         for (const node of nodes) {
             if (node.id === id) return node;
@@ -106,8 +121,8 @@ export default function NewProjectWizard() {
       );
 
       if (result.success && result.data) {
-        setSchema(result.data);
-        setStep(3);
+        setForms({ form1: result.data });
+        setStep(3); // Move to the Wizard
       } else {
         toast.error('Failed to generate form');
         setStep(1);
@@ -117,65 +132,69 @@ export default function NewProjectWizard() {
        toast.error('Something went wrong');
        setStep(1);
     } finally {
-      setLoading(false);
+      setLoading({ form1: false });
     }
   };
 
-  const handleCreateProject = async (formData: any) => {
-     if (!schema || !selectedCompanyId) return;
-     setLoading(true);
-     try {
-         // 1. Save Schema
-         // Note: In a real app we might optimize to only save if unique, but here we save every generation context.
-         // Actually, if we generated it, it's transient until saved.
-         const saveFormResult = await saveDynamicFormAction(schema);
-         if (!saveFormResult.success || !saveFormResult.data) throw new Error(saveFormResult.error);
-        
-         const formId = saveFormResult.data.id;
+  const handleDiscoveryComplete = async (formNumber: number, data: Record<string, any>) => {
+      try {
+          if (formNumber === 1) {
+              setLoading(prev => ({ ...prev, form2: true }));
+              const result = await saveProjectStep1Action({
+                  companyId: selectedCompanyId,
+                  departmentId: selectedDepartmentId || undefined,
+                  name: projectName,
+                  description: projectDescription,
+              }, data);
+              setLoading(prev => ({ ...prev, form2: false }));
 
-         // 2. Create Project
-         const createProjectResult = await createProjectAction({
-            companyId: selectedCompanyId,
-            departmentId: selectedDepartmentId || undefined,
-            name: projectName,
-            description: projectDescription,
-            formId: formId,
-            formData: formData,
-         });
+              if (result.success && result.data) {
+                  const resData = result.data;
+                  setProjectId(resData.projectId);
+                  setForms(prev => ({ ...prev, form2: resData.nextSchema }));
+                  setDiscoveryStep(2);
+                  toast.success('Step 1 complete! Diving deeper...');
+              } else {
+                  throw new Error(result.error);
+              }
 
-         if (createProjectResult.success && createProjectResult.data) {
-             toast.success('Project created successfully!');
-             router.push(`/dashboard/projects/${createProjectResult.data.id}`);
-         } else {
-             throw new Error(createProjectResult.error);
-         }
+          } else if (formNumber === 2 && projectId) {
+              setLoading(prev => ({ ...prev, form3: true }));
+              const result = await saveProjectStep2Action(projectId, data);
+              setLoading(prev => ({ ...prev, form3: false }));
 
-     } catch (error) {
-         console.error(error);
-         toast.error('Failed to save project');
-     } finally {
-         setLoading(false);
-     }
+              if (result.success && result.data) {
+                  const resData = result.data;
+                  setForms(prev => ({ ...prev, form3: resData }));
+                  setDiscoveryStep(3);
+                  toast.success('Step 2 complete! Finalizing details...');
+              } else {
+                  throw new Error(result.error);
+              }
+
+          } else if (formNumber === 3 && projectId) {
+              setLoading(prev => ({ ...prev, general: true }));
+              const result = await saveProjectStep3Action(projectId, data);
+              setLoading(prev => ({ ...prev, general: false }));
+
+              if (result.success) {
+                  toast.success('Project created and blueprint generated!');
+                  router.push(`/dashboard/projects/${projectId}`);
+              } else {
+                  throw new Error(result.error);
+              }
+          }
+      } catch (error: any) {
+          console.error(error);
+          toast.error(error.message || 'Failed to save progress');
+      }
   };
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 animate-in fade-in duration-500">
-      <div className="mb-8">
+      <div className="mb-0">
         <h1 className="text-3xl font-bold mb-2">New Project</h1>
-        <p className="text-muted-foreground">Define your project scope and requirements.</p>
-        
-        {/* Progress Steps */}
-        <div className="flex items-center gap-4 mt-6 text-sm">
-             <div className={`flex items-center gap-2 ${step >= 1 ? 'text-primary' : 'text-muted-foreground'}`}>
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center border ${step >= 1 ? 'bg-primary text-primary-foreground border-primary' : 'border-muted-foreground'}`}>1</div>
-                <span>Context</span>
-             </div>
-             <div className="w-12 h-[1px] bg-border" />
-             <div className={`flex items-center gap-2 ${step >= 2 ? 'text-primary' : 'text-muted-foreground'}`}>
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center border ${step >= 3 ? 'bg-primary text-primary-foreground border-primary' : 'border-muted-foreground'}`}>2</div>
-                <span>Definition</span>
-             </div>
-        </div>
+        <p className="text-muted-foreground">Define your project scope through our multi-stage discovery process.</p>
       </div>
 
       {step === 1 && (
@@ -207,9 +226,6 @@ export default function NewProjectWizard() {
                     </SelectTrigger>
                     <SelectContent>
                         {departments.map((node) => (
-                             // Flattening tree for simple select - a real app might use the DepartmentSelector component with tree support
-                             // For simplicity here, we just map top level, maybe we need recursion if deeply nested.
-                             // Let's just flatten it for the select options.
                              [node, ...(node.children || [])].map(d => (
                                  <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
                              ))
@@ -226,13 +242,14 @@ export default function NewProjectWizard() {
             </div>
 
             <div className="space-y-2">
-                <Label>Description</Label>
+                <Label>Initial Description (Optional)</Label>
                 <Input placeholder="Brief overview..." value={projectDescription} onChange={e => setProjectDescription(e.target.value)} />
             </div>
 
             <div className="pt-4 flex justify-end">
-                <Button onClick={handleGenerateForm} disabled={!selectedCompanyId || !projectName}>
-                    Continue
+                <Button onClick={handleInitialGenerate} disabled={!selectedCompanyId || !projectName || loading.form1}>
+                    {loading.form1 ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+                    Start Discovery
                     <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
             </div>
@@ -247,35 +264,25 @@ export default function NewProjectWizard() {
                       <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full" />
                       <Wand2 className="relative w-16 h-16 text-primary animate-pulse" />
                   </div>
-                  <h3 className="text-xl font-semibold mb-2">Generating Project Scope...</h3>
+                  <h3 className="text-xl font-semibold mb-2">Generating Discovery Round 1...</h3>
                   <p className="text-muted-foreground max-w-md">
                       Using context from <strong>{companies.find(c => c.id === selectedCompanyId)?.name}</strong> 
-                      {selectedDepartmentId && <span> and internal department data</span>} to generate a tailored requirements questionnaire.
+                      to tailor your requirements journey.
                   </p>
               </CardContent>
           </Card>
       )}
 
-      {step === 3 && schema && (
-         <Card>
-            <CardHeader>
-                <CardTitle>Project Definition</CardTitle>
-                <CardDescription>Please complete the generated questionnaire based on your requirements.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <DynamicForm 
-                    schema={schema}
-                    onSubmit={handleCreateProject}
-                    isSubmitting={loading}
-                />
-                 <div className="pt-6">
-                    <Button variant="ghost" onClick={() => setStep(1)} disabled={loading} className="w-full">
-                        <ArrowLeft className="w-4 h-4 mr-2" />
-                        Back to Context
-                    </Button>
-                </div>
-            </CardContent>
-         </Card>
+      {step === 3 && (
+          <FormSequenceWizard 
+              title={projectName}
+              description="Each step focuses on a specific aspect of the project discovery."
+              currentForm={discoveryStep}
+              forms={forms}
+              loading={loading}
+              onFormComplete={handleDiscoveryComplete}
+              onNavigateBack={() => setStep(1)}
+          />
       )}
     </div>
   );

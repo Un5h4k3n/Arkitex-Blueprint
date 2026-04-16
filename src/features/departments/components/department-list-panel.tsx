@@ -5,19 +5,20 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { 
-  Building2, 
-  GitBranch, 
-  Landmark, 
-  Briefcase, 
-  Building, 
-  Plus, 
-  ChevronRight, 
+import {
+  Building2,
+  GitBranch,
+  Landmark,
+  Briefcase,
+  Building,
+  Plus,
+  ChevronRight,
   ChevronDown,
   MoreHorizontal,
   Pencil,
   Trash2,
-  Users
+  Users,
+  Settings
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -33,6 +34,7 @@ interface DepartmentListPanelProps {
   onAdd: () => void;
   onEdit: (department: Department) => void;
   onDelete: (department: Department) => void;
+  onSetup?: (department: Department) => void;
   onSelect?: (department: Department) => void;
   selectedId?: string | null;
   className?: string;
@@ -77,18 +79,20 @@ function buildDepartmentTree(departments: Department[]): DepartmentNode[] {
 }
 
 // Tree item component
-function DepartmentTreeItem({ 
-  node, 
-  onEdit, 
-  onDelete, 
+function DepartmentTreeItem({
+  node,
+  onEdit,
+  onDelete,
+  onSetup,
   onSelect,
   selectedId,
   expandedIds,
   onToggle,
-}: { 
+}: {
   node: DepartmentNode;
   onEdit: (department: Department) => void;
   onDelete: (department: Department) => void;
+  onSetup?: (department: Department) => void;
   onSelect?: (department: Department) => void;
   selectedId?: string | null;
   expandedIds: Set<string>;
@@ -147,6 +151,12 @@ function DepartmentTreeItem({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            {onSetup && !node.setup_completed && (
+              <DropdownMenuItem onClick={() => onSetup(node)}>
+                <Settings className="w-4 h-4 mr-2" />
+                Complete Setup
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem onClick={() => onEdit(node)}>
               <Pencil className="w-4 h-4 mr-2" />
               Edit
@@ -168,6 +178,7 @@ function DepartmentTreeItem({
               node={child}
               onEdit={onEdit}
               onDelete={onDelete}
+              onSetup={onSetup}
               onSelect={onSelect}
               selectedId={selectedId}
               expandedIds={expandedIds}
@@ -185,6 +196,7 @@ export function DepartmentListPanel({
   onAdd,
   onEdit,
   onDelete,
+  onSetup,
   onSelect,
   selectedId,
   className,
@@ -244,6 +256,7 @@ export function DepartmentListPanel({
                   node={node}
                   onEdit={onEdit}
                   onDelete={onDelete}
+                  onSetup={onSetup}
                   onSelect={onSelect}
                   selectedId={selectedId}
                   expandedIds={expandedIds}

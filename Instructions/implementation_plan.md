@@ -2,7 +2,14 @@
 
 ## Objective
 
-Build a **B2B AI-Driven Project Discovery System** with an **AI Chat Agent** for continuous review and edits, **dynamically generated forms** for structured data collection, and a **Stakeholder Questioning** phase.
+Build a **B2B AI-Driven Presales Discovery Platform** that replaces the traditional discovery process from initial client engagement through SOW delivery. The platform enables consultants to:
+
+1. **Discover** client requirements through AI-powered stakeholder interviews
+2. **Understand** existing technical infrastructure and systems
+3. **Design** AI-enabled solutions that integrate with client environments
+4. **Deliver** professional SOWs with technical specifications and implementation plans
+
+**Core Value Proposition:** Transform weeks of manual discovery work into days with AI-powered interview generation, technical architecture mapping, and automated documentation.
 
 ---
 
@@ -14,13 +21,19 @@ Build a **B2B AI-Driven Project Discovery System** with an **AI Chat Agent** for
 │   Persistent sidebar for review, edits, and Q&A across all phases   │
 └─────────────────────────────────────────────────────────────────────┘
                                     │
-    ┌───────────────┬───────────────┼───────────────┬─────────────────┐
-    ▼               ▼               ▼               ▼                 ▼
-┌─────────┐   ┌───────────┐   ┌───────────┐   ┌───────────┐   ┌─────────────┐   ┌─────┐
-│ Company │ → │ Dept/     │ → │  Project  │ → │Stakeholder│ → │  Discovery  │ → │ ... │
-│  Setup  │   │ Agency    │   │   Setup   │   │Questioning│   │   (AI Chat) │   │     │
-│         │   │ Config    │   │(Dyn Forms)│   │(Dyn Forms)│   │             │   │     │
-└─────────┘   └───────────┘   └───────────┘   └───────────┘   └─────────────┘   └─────┘
+    ┌───────────────┬───────────────┼───────────────┬─────────────────┬───────────────┐
+    ▼               ▼               ▼               ▼                 ▼               ▼
+┌─────────┐   ┌──────────┐   ┌─────────┐   ┌──────────┐   ┌───────────┐   ┌──────────┐   ┌─────────┐   ┌─────┐
+│ Company │ → │  Dept/   │ → │ Systems │ → │ Project  │ → │Stakeholder│ → │ Discovery│ → │Solutions │ → │ SOW │
+│  Setup  │   │ Agency   │   │Inventory│   │  Setup   │   │Questioning│   │(AI Chat) │   │ Design   │   │ Gen │
+│         │   │ Config   │   │         │   │(Dy Forms)│   │(Dy Forms) │   │          │   │(AI)      │   │     │
+└─────────┘   └──────────┘   └─────────┘   └──────────┘   └───────────┘   └──────────┘   └──────────┘   └─────┘
+                                   │
+                              ┌────┴────┐
+                              ▼         ▼
+                         [CRM/ERP]  [Cloud]
+                         [Identity] [Data]
+                         [Security] [Apps]
 ```
 
 ---
@@ -77,18 +90,20 @@ Build a **B2B AI-Driven Project Discovery System** with an **AI Chat Agent** for
 
 ---
 
-## Discovery Flow (8 Phases)
+## Discovery Flow (10 Phases)
 
-| Phase                            | Type              | Description                                                            |
-| -------------------------------- | ----------------- | ---------------------------------------------------------------------- |
-| **1. Company Setup**             | Form + AI         | Select/create company with LLM lookup (disambiguation + manual entry)  |
-| **1B. Department/Agency Config** | Form              | Configure departments, divisions, or agencies within the company       |
-| **2. Project Setup**             | **Dynamic Forms** | AI generates context-specific forms for objectives, scope, constraints |
-| **3. Stakeholder Questioning**   | **Dynamic Forms** | AI generates role-specific interview forms for each stakeholder        |
-| **4. Discovery Chat**            | AI Chat           | Free-form AI conversation to uncover pain points, requirements         |
-| **5. Recommendations**           | AI Generated      | AI proposes solutions with traceability to insights                    |
-| **6. User Stories**              | AI Generated      | Agile stories with estimates, dependencies                             |
-| **7. SOW Generation**            | AI Generated      | Professional Statement of Work document                                |
+| Phase                            | Type              | Description                                                                      |
+| -------------------------------- | ----------------- | -------------------------------------------------------------------------------- |
+| **1. Company Setup**             | Form + AI         | Select/create company with LLM lookup (disambiguation + manual entry)            |
+| **2. Department/Agency Config**  | Form              | Configure departments, divisions, or agencies within the company                 |
+| **3. Systems Inventory**         | Form + AI         | Map existing technical infrastructure (CRM, ERP, Cloud, Identity, Security, etc) |
+| **4. Project Setup**             | **Dynamic Forms** | AI generates context-specific forms for objectives, scope, constraints           |
+| **5. Stakeholder Questioning**   | **Dynamic Forms** | AI generates role-specific interview forms for each stakeholder                  |
+| **6. Discovery Chat**            | AI Chat           | Free-form AI conversation to uncover pain points, requirements                   |
+| **7. Technical Architecture**    | AI Generated      | AI analyzes systems and generates technical integration requirements             |
+| **8. Solutions Design**          | AI Generated      | AI proposes AI-enabled solutions with system integrations                        |
+| **9. User Stories & Estimates**  | AI Generated      | Agile stories with estimates, dependencies, technical specs                      |
+| **10. SOW Generation**           | AI Generated      | Professional Statement of Work document with technical appendix                  |
 
 ---
 
@@ -137,6 +152,112 @@ type DepartmentType =
 - **Stakeholders**: Associate stakeholders with specific departments
 - **Reporting**: Filter projects/insights by department
 - **SOW**: Include department-specific context in generated documents
+
+---
+
+## Systems Inventory
+
+**Purpose:** Track all existing systems, platforms, and infrastructure that the client currently uses. This enables AI to generate integration requirements, identify potential conflicts, and propose AI-enabled enhancements.
+
+### Data Model
+
+```typescript
+interface System {
+  id: string;
+  companyId: string;
+  name: string; // e.g., "Salesforce CRM", "Microsoft 365", "AWS"
+  category: SystemCategory;
+  vendor: string; // e.g., "Salesforce", "Microsoft", "Amazon"
+  version?: string;
+  deployment: 'cloud' | 'on_premise' | 'hybrid';
+  status: 'active' | 'legacy' | 'planned' | 'sunset';
+  users?: number; // Approximate user count
+  departmentIds?: string[]; // Which departments use this
+  integrations?: string[]; // IDs of other systems it integrates with
+  apiAvailable: boolean;
+  aiCapabilities?: string[]; // Current AI features (if any)
+  notes?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+type SystemCategory =
+  | "crm"           // Salesforce, HubSpot, Dynamics
+  | "erp"           // SAP, Oracle, NetSuite
+  | "hrms"          // Workday, ADP, BambooHR
+  | "identity"      // Active Directory, Okta, Auth0
+  | "cloud"         // AWS, Azure, GCP
+  | "database"      // SQL Server, PostgreSQL, MongoDB
+  | "analytics"     // Tableau, Power BI, Looker
+  | "communication" // Slack, Teams, Zoom
+  | "productivity"  // Microsoft 365, Google Workspace
+  | "security"      // Crowdstrike, Palo Alto, Zscaler
+  | "custom"        // Custom-built applications
+  | "other";
+```
+
+### System Categories & Common Vendors
+
+| Category       | Common Systems                                                   | Integration Priority |
+| -------------- | ---------------------------------------------------------------- | -------------------- |
+| CRM            | Salesforce, HubSpot, Microsoft Dynamics, Pipedrive              | High                 |
+| ERP            | SAP, Oracle, NetSuite, Microsoft Dynamics 365                   | High                 |
+| Identity       | Active Directory, Okta, Auth0, Azure AD                         | Critical             |
+| Cloud Platform | AWS, Azure, GCP                                                 | Critical             |
+| HRMS           | Workday, ADP, BambooHR, Namely                                  | Medium               |
+| Database       | SQL Server, PostgreSQL, MongoDB, Oracle DB                      | High                 |
+| Analytics      | Tableau, Power BI, Looker, Qlik                                 | Medium               |
+| Communication  | Slack, Microsoft Teams, Zoom, Google Meet                       | Medium               |
+| Productivity   | Microsoft 365, Google Workspace, Box, Dropbox                   | Medium               |
+| Security       | Crowdstrike, Palo Alto, Zscaler, Cisco                          | High                 |
+
+### UI Components
+
+| Component              | Description                                                    |
+| ---------------------- | -------------------------------------------------------------- |
+| `SystemInventoryPanel` | List/grid view of all systems with filtering by category      |
+| `SystemFormDialog`     | Add/edit system with category, vendor, deployment details     |
+| `SystemIntegrationMap` | Visual diagram showing system integrations                     |
+| `SystemSelector`       | Multi-select for choosing relevant systems during project setup|
+| `AICapabilityBadge`    | Indicates if system has existing AI capabilities              |
+
+### AI Integration Points
+
+**During Discovery:**
+- AI analyzes selected systems to understand technical constraints
+- Suggests integration patterns based on system APIs
+- Identifies opportunities for AI enhancement
+
+**During Solutions Design:**
+- Proposes AI-enabled features that leverage existing systems
+- Recommends integration architecture
+- Flags potential compatibility issues
+
+**In SOW:**
+- Includes technical appendix with system integration requirements
+- Lists API endpoints and authentication methods needed
+- Provides timeline estimates based on integration complexity
+
+### Example System Inventory
+
+For a mid-size enterprise:
+```yaml
+Systems:
+  - Salesforce CRM (Sales, Marketing)
+  - Microsoft 365 (Company-wide)
+  - Azure AD (Identity)
+  - AWS (Cloud Infrastructure)
+  - PostgreSQL (Primary Database)
+  - Power BI (Analytics)
+  - Slack (Communication)
+  - ServiceNow (IT Service Management)
+```
+
+AI uses this to:
+- Generate Azure AD SSO integration requirements
+- Propose Salesforce API integrations for CRM data
+- Suggest AI-powered insights using existing Power BI dashboards
+- Design Slack bot for notifications
 
 ---
 
@@ -240,16 +361,74 @@ The Chat Agent is a **persistent sidebar** available on every phase:
 - [x] Build DynamicFormGenerator AI service
 - [x] Create ProjectSetupWizard with dynamic form integration
 - [x] AI generates forms based on company context
-- [ ] Test form generation and submission
+- [x] Test form generation and submission
 
-### Week 3: Stakeholder Questioning Phase
+### Week 3: Stakeholder Questioning Phase ✅ COMPLETED
 
-- [ ] Create `src/features/stakeholders/` (types, CRUD)
-- [ ] Build StakeholderManager component
-- [ ] Create StakeholderQuestionnaireGenerator AI service
-- [ ] Build role-specific dynamic form rendering
-- [ ] Integrate Chat Agent for follow-up questions
-- [ ] Test stakeholder questioning flow
+- [x] Create `src/features/stakeholders/` (types, CRUD)
+  - [x] Created stakeholders database table with RLS policies
+  - [x] Created stakeholder types (Stakeholder, StakeholderInsert, StakeholderUpdate)
+  - [x] Created CRUD actions (create, read, update, delete)
+- [x] Build StakeholderManager component
+  - [x] List view with status badges
+  - [x] Add/Edit dialog with role selection
+  - [x] Interview status tracking (pending, in_progress, completed, skipped)
+  - [x] "Start Interview" button integration
+- [x] Create StakeholderQuestionnaireGenerator AI service
+  - [x] Role-specific question generation
+  - [x] Seniority-aware prompting
+  - [x] Context-based questionnaire creation
+- [x] Build role-specific dynamic form rendering
+  - [x] Stakeholder interview page created
+  - [x] Dynamic form integration for responses
+  - [x] Form data persistence
+- [/] Integrate Chat Agent for follow-up questions
+  - Note: Chat agent temporarily disabled due to AI SDK v6 migration
+  - Will be re-enabled in later phase
+- [x] Test stakeholder questioning flow
+  - [x] Build passes successfully
+  - [x] All components type-check correctly
+
+### Week 3B: Systems Inventory ✅ COMPLETED
+
+**NEW PHASE:** Technical infrastructure tracking for integration planning
+
+- [x] Create Systems database schema
+  - [x] Systems table with RLS policies
+  - [x] 12 system categories (CRM, ERP, Identity, Cloud, Database, etc.)
+  - [x] Deployment types (cloud, on-premise, hybrid)
+  - [x] Status tracking (active, legacy, planned, sunset)
+  - [x] API availability and AI capabilities tracking
+- [x] Create `src/features/systems/` (types, CRUD)
+  - [x] System types with comprehensive category definitions
+  - [x] Common vendors list per category
+  - [x] Integration priority levels (critical, high, medium, low)
+  - [x] CRUD actions (create, read, update, delete)
+- [x] Build SystemsInventoryPanel component
+  - [x] Grid/card view with category filtering
+  - [x] Statistics dashboard (total, critical, high priority, API available)
+  - [x] System cards with badges for category, deployment, status
+  - [x] Visual indicators for API availability
+  - [x] Integration priority highlighting
+- [x] Build SystemFormDialog component
+  - [x] Category selection with common vendors
+  - [x] Version, deployment, and status fields
+  - [x] User count tracking
+  - [x] API availability checkbox
+  - [x] Notes field for additional context
+- [x] Integrate into Company Detail Page
+  - [x] Added tabbed interface (Departments | Systems)
+  - [x] Full CRUD operations for systems
+  - [x] Seamless navigation between organizational units and technical infrastructure
+- [x] Test systems inventory
+  - [x] Build passes successfully
+  - [x] All components render correctly
+
+**Key Achievement:** Companies can now document their entire technical landscape, enabling AI to:
+- Understand integration requirements
+- Identify API availability for automation
+- Propose AI-enabled solutions that work with existing systems
+- Generate SOWs with technical specifications
 
 ### Week 4: Discovery Engine
 

@@ -7,7 +7,7 @@ interface ChatState {
 }
 
 export const useChatStore = create<ChatState>((set) => ({
-  isOpen: true, // Default open for visibility
+  isOpen: false, // Closed by default for cleaner UI
   toggle: () => set((state) => ({ isOpen: !state.isOpen })),
   setOpen: (open) => set({ isOpen: open }),
 }));

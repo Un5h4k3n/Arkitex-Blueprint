@@ -1,6 +1,6 @@
 'use server';
 
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { Department, DepartmentInsert, DepartmentUpdate } from '@/features/departments/types';
 
 export interface DepartmentActionResult<T = Department> {
@@ -12,7 +12,7 @@ export interface DepartmentActionResult<T = Department> {
 // Get all departments for a company
 export async function getDepartmentsAction(companyId: string): Promise<DepartmentActionResult<Department[]>> {
   try {
-    const supabase = await createClient();
+    const supabase = createAdminClient();
     
     const { data, error } = await supabase
       .from('departments')
@@ -27,13 +27,13 @@ export async function getDepartmentsAction(companyId: string): Promise<Departmen
       id: row.id,
       companyId: row.company_id,
       name: row.name,
-      type: row.type,
-      parentId: row.parent_id,
-      contactName: row.contact_name,
-      contactEmail: row.contact_email,
-      budget: row.budget,
-      headcount: row.headcount,
-      description: row.description,
+      type: (row as Record<string, unknown>).type as Department['type'] || 'department',
+      parentId: (row as Record<string, unknown>).parent_id as string | null,
+      contactName: (row as Record<string, unknown>).contact_name as string | null,
+      contactEmail: (row as Record<string, unknown>).contact_email as string | null,
+      budget: (row as Record<string, unknown>).budget as number | null,
+      headcount: (row as Record<string, unknown>).headcount as number | null,
+      description: (row as Record<string, unknown>).description as string | null,
       createdAt: new Date(row.created_at),
       updatedAt: new Date(row.updated_at),
     }));
@@ -48,21 +48,27 @@ export async function getDepartmentsAction(companyId: string): Promise<Departmen
 // Create a new department
 export async function createDepartmentAction(department: DepartmentInsert): Promise<DepartmentActionResult> {
   try {
-    const supabase = await createClient();
+    const supabase = createAdminClient();
+
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
 
     const { data, error } = await supabase
       .from('departments')
       .insert({
+        id,
         company_id: department.companyId,
         name: department.name,
-        type: department.type,
-        parent_id: department.parentId,
-        contact_name: department.contactName,
-        contact_email: department.contactEmail,
-        budget: department.budget,
-        headcount: department.headcount,
-        description: department.description,
-      })
+        type: department.type || 'department',
+        parent_id: department.parentId || null,
+        contact_name: department.contactName || null,
+        contact_email: department.contactEmail || null,
+        budget: department.budget ?? null,
+        headcount: department.headcount ?? null,
+        description: department.description || null,
+        created_at: now,
+        updated_at: now,
+      } as any)
       .select()
       .single();
 
@@ -72,13 +78,13 @@ export async function createDepartmentAction(department: DepartmentInsert): Prom
       id: data.id,
       companyId: data.company_id,
       name: data.name,
-      type: data.type,
-      parentId: data.parent_id,
-      contactName: data.contact_name,
-      contactEmail: data.contact_email,
-      budget: data.budget,
-      headcount: data.headcount,
-      description: data.description,
+      type: (data as Record<string, unknown>).type as Department['type'] || 'department',
+      parentId: (data as Record<string, unknown>).parent_id as string | null,
+      contactName: (data as Record<string, unknown>).contact_name as string | null,
+      contactEmail: (data as Record<string, unknown>).contact_email as string | null,
+      budget: (data as Record<string, unknown>).budget as number | null,
+      headcount: (data as Record<string, unknown>).headcount as number | null,
+      description: (data as Record<string, unknown>).description as string | null,
       createdAt: new Date(data.created_at),
       updatedAt: new Date(data.updated_at),
     };
@@ -96,9 +102,11 @@ export async function updateDepartmentAction(
   updates: DepartmentUpdate
 ): Promise<DepartmentActionResult> {
   try {
-    const supabase = await createClient();
+    const supabase = createAdminClient();
 
-    const updatePayload: Record<string, unknown> = {};
+    const updatePayload: Record<string, unknown> = {
+      updated_at: new Date().toISOString(),
+    };
     if (updates.name !== undefined) updatePayload.name = updates.name;
     if (updates.type !== undefined) updatePayload.type = updates.type;
     if (updates.parentId !== undefined) updatePayload.parent_id = updates.parentId;
@@ -110,7 +118,7 @@ export async function updateDepartmentAction(
 
     const { data, error } = await supabase
       .from('departments')
-      .update(updatePayload)
+      .update(updatePayload as any)
       .eq('id', departmentId)
       .select()
       .single();
@@ -121,13 +129,13 @@ export async function updateDepartmentAction(
       id: data.id,
       companyId: data.company_id,
       name: data.name,
-      type: data.type,
-      parentId: data.parent_id,
-      contactName: data.contact_name,
-      contactEmail: data.contact_email,
-      budget: data.budget,
-      headcount: data.headcount,
-      description: data.description,
+      type: (data as Record<string, unknown>).type as Department['type'] || 'department',
+      parentId: (data as Record<string, unknown>).parent_id as string | null,
+      contactName: (data as Record<string, unknown>).contact_name as string | null,
+      contactEmail: (data as Record<string, unknown>).contact_email as string | null,
+      budget: (data as Record<string, unknown>).budget as number | null,
+      headcount: (data as Record<string, unknown>).headcount as number | null,
+      description: (data as Record<string, unknown>).description as string | null,
       createdAt: new Date(data.created_at),
       updatedAt: new Date(data.updated_at),
     };
@@ -142,7 +150,7 @@ export async function updateDepartmentAction(
 // Delete a department
 export async function deleteDepartmentAction(departmentId: string): Promise<DepartmentActionResult<null>> {
   try {
-    const supabase = await createClient();
+    const supabase = createAdminClient();
 
     const { error } = await supabase
       .from('departments')
